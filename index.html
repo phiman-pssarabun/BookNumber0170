@@ -95,7 +95,8 @@
     .form-control:focus { border-color: var(--accent); box-shadow: none; background: #fff; }
     label { font-weight: 600; font-size: 0.9rem; margin-bottom: 8px; color: #475569; display: block; text-align: left; }
     .btn-primary-custom { background: var(--primary); border: none; border-radius: 12px; padding: 12px; font-weight: 600; transition: 0.3s; color: white; }
-    .btn-primary-custom:hover { background: var(--accent); transform: translateY(-2px); color: white; }
+    .btn-primary-custom:hover:not(:disabled) { background: var(--accent); transform: translateY(-2px); color: white; }
+    .btn-primary-custom:disabled { opacity: 0.65; cursor: not-allowed; }
 
     /* --- Modal --- */
     .modal-content { border-radius: 25px; border: none; }
@@ -225,6 +226,10 @@
     const userform = document.getElementById("userform");
     const userInput = document.getElementById("user");
     const displayUserName = document.getElementById("displayUserName");
+    const submitBtn = document.getElementById("btn-submit");
+    const SUBMIT_BTN_HTML = submitBtn.innerHTML;
+
+    let isSubmitting = false;
 
     // Toggle Other Dept
     deptSelect.onchange = () => {
@@ -244,17 +249,28 @@
         return "";
     }
 
+    function setSubmitLock(locked) {
+        isSubmitting = locked;
+        const hasUser = Boolean(getLoggedInUser());
+        submitBtn.disabled = locked || !hasUser;
+        if (locked) {
+            submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span> กำลังบันทึก...`;
+        } else {
+            submitBtn.innerHTML = SUBMIT_BTN_HTML;
+        }
+    }
+
     function initCurrentUser() {
         const currentUser = getLoggedInUser();
         if (currentUser) {
             userInput.value = currentUser;
             displayUserName.innerText = currentUser;
-            document.getElementById("btn-submit").disabled = false;
+            setSubmitLock(false);
             post({ action: "addOnline", name: currentUser }).then(() => loadDashboard());
         } else {
             userInput.value = "";
             displayUserName.innerText = "ยังไม่ได้เข้าสู่ระบบ (กรุณาเข้าสู่ระบบที่หน้าแรก)";
-            document.getElementById("btn-submit").disabled = true;
+            setSubmitLock(false);
         }
     }
 
@@ -272,6 +288,7 @@
         const currentUser = getLoggedInUser();
         if (currentUser) {
             userInput.value = currentUser;
+            setSubmitLock(false);
             post({ action: "addOnline", name: currentUser }).then(() => loadDashboard());
         }
     }
@@ -280,12 +297,15 @@
         resultModal.hide();
         const currentUser = getLoggedInUser();
         if (currentUser) {
+            setSubmitLock(false);
             post({ action: "addOnline", name: currentUser }).then(() => loadDashboard());
         }
     }
 
     // ฟังก์ชันส่งข้อมูลขอเลข
     function submitData() {
+        if (isSubmitting) return;
+
         const user = getLoggedInUser();
         if (!user) {
             return Swal.fire("ยังไม่ได้เข้าสู่ระบบ", "กรุณาเข้าสู่ระบบด้วยหมายเลขโทรศัพท์ที่หน้าแรกก่อนใช้งานค่ะ", "warning");
@@ -301,6 +321,7 @@
             return Swal.fire("ข้อมูลไม่ครบ", "กรุณากรอกข้อมูลให้ครบทุกช่องค่ะ", "warning");
         }
 
+        setSubmitLock(true);
         resultModal.show();
         document.getElementById("modal-loading").classList.remove("d-none");
         document.getElementById("modal-success").classList.add("d-none");
@@ -312,6 +333,7 @@
         }).then(res => {
             document.getElementById("modal-loading").classList.add("d-none");
             if (res.error) {
+                setSubmitLock(false);
                 document.getElementById("modal-error").classList.remove("d-none");
                 document.getElementById("error-title").innerText = "เกิดข้อผิดพลาด";
                 if (res.error === "expired") {
@@ -326,6 +348,12 @@
                 document.getElementById("show-bookno").innerText = `ศธ 04338.51/${res.bookno}`;
                 loadDashboard();
             }
+        }).catch(() => {
+            setSubmitLock(false);
+            document.getElementById("modal-loading").classList.add("d-none");
+            document.getElementById("modal-error").classList.remove("d-none");
+            document.getElementById("error-title").innerText = "เกิดข้อผิดพลาด";
+            document.getElementById("error-msg").innerText = "ไม่สามารถเชื่อมต่อระบบได้ กรุณาลองใหม่อีกครั้งค่ะ";
         });
     }
 
@@ -347,6 +375,7 @@
 
         post({ action: "checkOnline", name: userName }).then(res => {
             if (res.expired) {
+                setSubmitLock(false);
                 resultModal.show();
                 document.getElementById("modal-loading").classList.add("d-none");
                 document.getElementById("modal-success").classList.add("d-none");
@@ -357,6 +386,17 @@
         });
     }
 
+    function clearOnlineOnExit() {
+        const userName = userInput.value || getLoggedInUser();
+        if (!userName) return;
+        const payload = new URLSearchParams({ action: "deleteOnline", name: userName });
+        if (navigator.sendBeacon) {
+            navigator.sendBeacon(GAS_URL, payload);
+        } else {
+            fetch(GAS_URL, { method: "POST", body: payload, keepalive: true }).catch(() => {});
+        }
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("birthday").valueAsDate = new Date();
         initCurrentUser();
@@ -365,11 +405,12 @@
         setInterval(checkSession, 10000);
     });
 
-    // เมื่อปิดหน้าจอ ให้ลบชื่อออกจากสถานะออนไลน์ทันที
-    window.addEventListener("beforeunload", () => {
-        const userName = getLoggedInUser();
-        if (userName) {
-            navigator.sendBeacon(GAS_URL, new URLSearchParams({ action: "deleteOnline", name: userName }));
+    // เคลียร์ผู้ใช้เมื่อปิดแท็บ ปิดหน้าจอ หรือซ่อนหน้า
+    window.addEventListener("beforeunload", clearOnlineOnExit);
+    window.addEventListener("pagehide", clearOnlineOnExit);
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+            clearOnlineOnExit();
         }
     });
 </script>
