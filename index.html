@@ -36,9 +36,9 @@
         flex-shrink: 0;
     }
 
-    /* สไตล์สำหรับมือถือ (จอเล็กกว่า 1024px) */
-    @media (max-width: 1023px) {
-        .app-header { padding: 8px 10px 6px 10px; }
+    /* สไตล์สำหรับมือถือ (จอเล็กกว่า 768px) */
+    @media (max-width: 767px) {
+        .app-header { padding: 8px 8px 6px 8px; }
         .school-logo { height: 40px; margin-bottom: 2px; }
         .app-title { 
             font-size: 1.2rem !important; 
@@ -56,9 +56,48 @@
             color: #475569; 
             white-space: nowrap; 
         }
+        .main-container {
+            padding-left: 8px !important;
+            padding-right: 8px !important;
+            padding-bottom: 4px !important;
+        }
+        .dash-card {
+            border-radius: 16px !important;
+            margin: 10px 0 10px 0 !important;
+        }
+        .dash-card .card-body {
+            padding: 8px 6px !important;
+        }
+        .dash-item {
+            padding: 4px 2px !important;
+        }
+        .dash-icon {
+            font-size: 1.25rem !important;
+            margin-bottom: 2px !important;
+        }
+        .dash-number {
+            font-size: 1.05rem !important;
+        }
+        .form-card {
+            border-radius: 16px !important;
+            margin: 0 0 8px 0 !important;
+        }
+        .form-card .card-body {
+            padding: 14px 12px !important;
+        }
+        footer {
+            padding: 8px 8px 12px 8px !important;
+        }
     }
 
-    /* สไตล์สำหรับคอมพิวเตอร์ (จอใหญ่กว่า 1024px) */
+    /* สไตล์สำหรับแท็บเล็ตและคอมพิวเตอร์ (จอตั้งแต่ 768px ขึ้นไป) */
+    @media (min-width: 768px) and (max-width: 1023px) {
+        .app-header { padding: 10px 16px 8px 16px; }
+        .school-logo { height: 48px; margin-bottom: 4px; }
+        .app-title { font-size: 1.5rem; font-weight: 700; color: var(--primary); margin: 0; }
+        .app-subtitle { font-size: 0.88rem; margin-top: 2px; margin-bottom: 4px; color: #475569; }
+    }
+
     @media (min-width: 1024px) {
         .app-header { padding: 10px 20px 8px 20px; } 
         .school-logo { height: 55px; margin-bottom: 5px; }
@@ -80,7 +119,7 @@
     }
 
     /* --- Dashboard UI --- */
-    .dash-card { border: none; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); background: white; margin: 20px 15px; }
+    .dash-card { border: none; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); background: white; margin: 16px 15px 14px 15px; }
     .dashboard-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
     .dash-item { text-align: center; padding: 10px; border-right: 1px solid #eee; }
     .dash-item:last-child { border-right: none; }
@@ -89,7 +128,7 @@
     .dash-label { font-size: 0.7rem; color: #94a3b8; text-transform: uppercase; }
 
     /* --- Form Design --- */
-    .form-card { border: none; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.06); background: white; overflow: hidden; margin: 0 15px 30px 15px; }
+    .form-card { border: none; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.06); background: white; overflow: hidden; margin: 0 15px 12px 15px; }
     .card-header-custom { background: var(--main-gradient); color: white; padding: 15px; font-weight: 600; text-align: center; }
     .form-control, .form-select { border-radius: 12px; padding: 12px; border: 2px solid #f1f5f9; background: #f8fafc; }
     .form-control:focus { border-color: var(--accent); box-shadow: none; background: #fff; }
@@ -101,7 +140,7 @@
     /* --- Modal --- */
     .modal-content { border-radius: 25px; border: none; }
     .modal-icon { font-size: 4rem; margin-bottom: 15px; }
-    footer { margin-top: auto; padding: 20px; text-align: center; font-size: 0.8rem; color: #94a3b8; }
+    footer { padding: 10px 15px 16px 15px; text-align: center; font-size: 0.8rem; color: #94a3b8; }
     </style>
 </head>
 <body>
@@ -116,8 +155,8 @@
     </div>
 </header>
 
-<div class="container max-width-container pb-4">
-    <div class="card dash-card mb-4">
+<div class="container max-width-container main-container">
+    <div class="card dash-card">
         <div class="card-body">
             <div class="dashboard-row">
                 <div class="dash-item">
@@ -182,11 +221,11 @@
             </div>
         </div>
     </div>
-</div>
 
-<footer>
-    <div>© 2027 ระบบขอเลขหนังสือออก | งานสารบรรณโรงเรียนพิมานพิทยาสรรค์</div>
-</footer>
+    <footer>
+        <div>© 2027 ระบบขอเลขหนังสือออก | งานสารบรรณโรงเรียนพิมานพิทยาสรรค์</div>
+    </footer>
+</div>
 
 <div class="modal fade" id="resultModal" data-bs-backdrop="static" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
